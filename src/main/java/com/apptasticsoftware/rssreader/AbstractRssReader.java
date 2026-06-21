@@ -70,6 +70,20 @@ public abstract class AbstractRssReader<C extends Channel, I extends Item> {
     private static final Logger LOGGER = Logger.getLogger("com.apptasticsoftware.rssreader");
     private static final ScheduledExecutorService EXECUTOR = new ScheduledThreadPoolExecutor(1, new DaemonThreadFactory("RssReaderWorker"));
     private static final Cleaner CLEANER = Cleaner.create();
+
+    static {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            EXECUTOR.shutdown();
+            try {
+                if (!EXECUTOR.awaitTermination(5, TimeUnit.SECONDS)) {
+                    EXECUTOR.shutdownNow();
+                }
+            } catch (InterruptedException e) {
+                EXECUTOR.shutdownNow();
+                Thread.currentThread().interrupt();
+            }
+        }, "RssReaderShutdownHook"));
+    }
     private final HttpClient httpClient;
     protected DateTimeParser dateTimeParser = Default.getDateTimeParser();
     private String userAgent = "";
